@@ -17,6 +17,7 @@ import {
 
 type Theme = 'light' | 'dark'
 type Platform = 'x' | 'slack' | 'linkedin'
+type Screen = 'home' | 'workspace'
 type TagFilter = 'all' | 'present' | 'missing'
 
 interface PlatformCardContent {
@@ -150,6 +151,7 @@ function App() {
   const [copiedTag, setCopiedTag] = useState<MetaTagKey | null>(null)
   const [activePlatform, setActivePlatform] = useState<Platform>('x')
   const [tagFilter, setTagFilter] = useState<TagFilter>('all')
+  const [screen, setScreen] = useState<Screen>(loadScreen)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -182,6 +184,23 @@ function App() {
       window.clearTimeout(timeoutId)
     }
   }, [copiedTag])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return undefined
+    }
+
+    const syncScreen = () => {
+      setScreen(readScreenFromHash(window.location.hash))
+    }
+
+    syncScreen()
+    window.addEventListener('hashchange', syncScreen)
+
+    return () => {
+      window.removeEventListener('hashchange', syncScreen)
+    }
+  }, [])
 
   async function inspectUrl(rawUrl: string, utmParams: UTMParams): Promise<void> {
     const trimmedUrl = rawUrl.trim()
@@ -240,6 +259,7 @@ function App() {
           }),
         )
       })
+      navigateTo('workspace')
     } catch (requestError) {
       setError(
         requestError instanceof Error
@@ -258,6 +278,22 @@ function App() {
 
   function handleThemeToggle(): void {
     setTheme((currentTheme) => (currentTheme === 'light' ? 'dark' : 'light'))
+  }
+
+  function navigateTo(nextScreen: Screen): void {
+    if (typeof window === 'undefined') {
+      setScreen(nextScreen)
+      return
+    }
+
+    const nextHash = nextScreen === 'workspace' ? '#workspace' : '#home'
+
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash
+      return
+    }
+
+    setScreen(nextScreen)
   }
 
   function handleUtmChange(key: keyof UTMParams, value: string): void {
@@ -306,154 +342,218 @@ function App() {
 
   return (
     <div className="app-shell">
-      <header className="panel topbar">
-        <div className="topbar__main">
-          <span className="eyebrow">Marketing QA for shared links</span>
-          <h1>Link Preview Studio</h1>
-          <p className="hero-text">
-            Check what people will actually see before a link gets dropped into
-            Slack, email, a launch deck, or a social post.
-          </p>
-        </div>
-
-        <div className="topbar__meta">
-          <button className="theme-toggle" onClick={handleThemeToggle} type="button">
-            {theme === 'light' ? 'Dark mode' : 'Light mode'}
-          </button>
-
-          <div className="hero-pills">
-            <span>Server-side fetch</span>
-            <span>Focused preview workbench</span>
-            <span>Compact metadata audit</span>
-          </div>
-        </div>
-      </header>
-
-      <section className="panel command-panel">
-        <div className="command-panel__header">
-          <div>
-            <p className="section-label">Inspect a URL</p>
-            <h2>Fetch the page and build the share preview</h2>
-            <p className="section-note">
-              The page is fetched on the server so you can inspect metadata
-              without running into browser CORS limits.
-            </p>
-          </div>
-
-          <div className="summary-strip">
-            <SummaryItem
-              label="Health score"
-              value={`${preview?.health.score ?? 0}%`}
-            />
-            <SummaryItem
-              label="Resolved host"
-              value={preview ? getHostname(preview.resolved.url) : 'Awaiting URL'}
-            />
-            <SummaryItem
-              label="Status"
-              value={preview ? `HTTP ${preview.statusCode}` : 'Ready'}
-            />
-            <SummaryItem
-              label="Checked"
-              value={preview ? formatTimestamp(preview.checkedAt) : 'Not yet'}
-            />
-          </div>
-        </div>
-
-        <form className="url-form" onSubmit={handleSubmit}>
-          <label className="field-group" htmlFor="url-input">
-            <span className="field-label">Public URL</span>
-            <div className="input-row">
-              <input
-                autoComplete="off"
-                id="url-input"
-                inputMode="url"
-                onChange={(event) => {
-                  setUrlInput(event.target.value)
-                  setError(null)
-                }}
-                placeholder="https://www.example.com/blog/launch-post"
-                spellCheck={false}
-                type="url"
-                value={urlInput}
-              />
-              <button className="primary-button" disabled={isLoading} type="submit">
-                {isLoading ? 'Inspecting...' : 'Generate preview'}
-              </button>
-            </div>
-          </label>
-
-          <div className="form-toolbar">
-            <button
-              className="secondary-button"
-              onClick={() => setShowUtmBuilder((currentState) => !currentState)}
-              type="button"
-            >
-              {showUtmBuilder ? 'Hide UTM builder' : 'Add UTM parameters'}
-            </button>
-
-            <span className="form-hint">
-              Use the exact campaign URL the team plans to share.
-            </span>
-          </div>
-
-          {showUtmBuilder ? (
-            <div className="utm-builder">
-              <div className="utm-header">
-                <div>
-                  <p className="field-label">UTM builder</p>
-                  <p className="muted-copy">
-                    Values are appended before the server fetches the page so
-                    you can validate a campaign-ready link.
-                  </p>
-                </div>
-                <button className="text-button" onClick={handleResetUtm} type="button">
-                  Clear all
-                </button>
-              </div>
-
-              <div className="utm-grid">
-                {UTM_FIELDS.map((field) => (
-                  <label className="field-group" htmlFor={`utm-${field.key}`} key={field.key}>
-                    <span className="field-label">{field.label}</span>
-                    <input
-                      id={`utm-${field.key}`}
-                      onChange={(event) => handleUtmChange(field.key, event.target.value)}
-                      placeholder={field.placeholder}
-                      type="text"
-                      value={utm[field.key]}
-                    />
-                    <span className="field-helper">{field.helper}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </form>
-
-        <div aria-live="polite" className="status-stack">
-          {error ? (
-            <div className="status-card status-card--error">
-              <p className="status-title">Preview unavailable</p>
-              <p>{error}</p>
-            </div>
-          ) : null}
-
-          {preview && !error ? (
-            <div className="status-card status-card--success">
-              <p className="status-title">Preview generated</p>
-              <p>
-                Checked <strong>{preview.requestedUrl}</strong> and resolved to{' '}
-                <strong>{preview.fetchedUrl}</strong>.
+      {screen === 'home' ? (
+        <>
+          <header className="panel topbar topbar--home">
+            <div className="topbar__main">
+              <span className="eyebrow">Marketing QA for shared links</span>
+              <h1>Link Preview Studio</h1>
+              <p className="hero-text">
+                Check what people will actually see before a link gets dropped into
+                Slack, email, a launch deck, or a social post.
               </p>
             </div>
-          ) : null}
-        </div>
-      </section>
 
-      <main className="dashboard">
-        <div className="dashboard-main">
-          <section className="panel preview-workspace">
+            <div className="topbar__meta topbar__meta--home">
+              <button className="theme-toggle" onClick={handleThemeToggle} type="button">
+                {theme === 'light' ? 'Dark mode' : 'Light mode'}
+              </button>
+
+              {preview ? (
+                <button
+                  className="nav-button nav-button--primary"
+                  onClick={() => navigateTo('workspace')}
+                  type="button"
+                >
+                  Open latest results
+                </button>
+              ) : null}
+            </div>
+          </header>
+
+          <section className="panel command-panel command-panel--home">
+            <div
+              className={`command-panel__header ${
+                preview ? '' : 'command-panel__header--compact'
+              }`}
+            >
+              <div>
+                <p className="section-label">Inspect a URL</p>
+                <h2>Fetch the page and build the share preview</h2>
+                <p className="section-note">
+                  The page is fetched on the server so you can inspect metadata
+                  without running into browser CORS limits.
+                </p>
+              </div>
+
+              {preview ? (
+                <div className="latest-result-card">
+                  <p className="section-label">Latest result</p>
+                  <div className="latest-result-card__grid">
+                    <div>
+                      <span>Host</span>
+                      <strong>{getHostname(preview.resolved.url)}</strong>
+                    </div>
+                    <div>
+                      <span>Health</span>
+                      <strong>{preview.health.score}%</strong>
+                    </div>
+                    <div>
+                      <span>Checked</span>
+                      <strong>{formatTimestamp(preview.checkedAt)}</strong>
+                    </div>
+                  </div>
+                  <button
+                    className="nav-button nav-button--primary"
+                    onClick={() => navigateTo('workspace')}
+                    type="button"
+                  >
+                    Review workspace
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            <form className="url-form" onSubmit={handleSubmit}>
+              <label className="field-group" htmlFor="url-input">
+                <span className="field-label">Public URL</span>
+                <div className="input-row">
+                  <input
+                    autoComplete="off"
+                    id="url-input"
+                    inputMode="url"
+                    onChange={(event) => {
+                      setUrlInput(event.target.value)
+                      setError(null)
+                    }}
+                    placeholder="https://www.example.com/blog/launch-post"
+                    spellCheck={false}
+                    type="url"
+                    value={urlInput}
+                  />
+                  <button className="primary-button" disabled={isLoading} type="submit">
+                    {isLoading ? 'Inspecting...' : 'Generate preview'}
+                  </button>
+                </div>
+              </label>
+
+              <div className="form-toolbar">
+                <button
+                  className="secondary-button"
+                  onClick={() => setShowUtmBuilder((currentState) => !currentState)}
+                  type="button"
+                >
+                  {showUtmBuilder ? 'Hide UTM builder' : 'Add UTM parameters'}
+                </button>
+
+                <span className="form-hint">
+                  Use the exact campaign URL the team plans to share.
+                </span>
+              </div>
+
+              {showUtmBuilder ? (
+                <div className="utm-builder">
+                  <div className="utm-header">
+                    <div>
+                      <p className="field-label">UTM builder</p>
+                      <p className="muted-copy">
+                        Values are appended before the server fetches the page so
+                        you can validate a campaign-ready link.
+                      </p>
+                    </div>
+                    <button className="text-button" onClick={handleResetUtm} type="button">
+                      Clear all
+                    </button>
+                  </div>
+
+                  <div className="utm-grid">
+                    {UTM_FIELDS.map((field) => (
+                      <label className="field-group" htmlFor={`utm-${field.key}`} key={field.key}>
+                        <span className="field-label">{field.label}</span>
+                        <input
+                          id={`utm-${field.key}`}
+                          onChange={(event) => handleUtmChange(field.key, event.target.value)}
+                          placeholder={field.placeholder}
+                          type="text"
+                          value={utm[field.key]}
+                        />
+                        <span className="field-helper">{field.helper}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </form>
+
+            <div aria-live="polite" className="status-stack">
+              {error ? (
+                <div className="status-card status-card--error">
+                  <p className="status-title">Preview unavailable</p>
+                  <p>{error}</p>
+                </div>
+              ) : null}
+
+              {preview && !error ? (
+                <div className="status-card status-card--success">
+                  <p className="status-title">Preview generated</p>
+                  <p>
+                    Checked <strong>{preview.requestedUrl}</strong> and resolved to{' '}
+                    <strong>{preview.fetchedUrl}</strong>.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </section>
+        </>
+      ) : (
+        <>
+          <header className="panel workspace-header">
+            <div className="workspace-header__main">
+              <div>
+                <p className="section-label">Results workspace</p>
+                <h2>Review preview, health, and tags</h2>
+                <p className="section-note">
+                  The heavier QA tools live here so the fetch screen can stay focused.
+                </p>
+              </div>
+
+              <button className="nav-button" onClick={() => navigateTo('home')} type="button">
+                Back to fetch page
+              </button>
+            </div>
+
+            <div className="workspace-header__actions">
+              <button className="theme-toggle" onClick={handleThemeToggle} type="button">
+                {theme === 'light' ? 'Dark mode' : 'Light mode'}
+              </button>
+
+              {preview ? (
+                <div className="summary-strip">
+                  <SummaryItem
+                    label="Health score"
+                    value={`${preview.health.score}%`}
+                  />
+                  <SummaryItem
+                    label="Resolved host"
+                    value={getHostname(preview.resolved.url)}
+                  />
+                  <SummaryItem
+                    label="Status"
+                    value={`HTTP ${preview.statusCode}`}
+                  />
+                  <SummaryItem
+                    label="Checked"
+                    value={formatTimestamp(preview.checkedAt)}
+                  />
+                </div>
+              ) : null}
+            </div>
+          </header>
+
+          {preview ? (
+            <main className="dashboard">
+              <div className="dashboard-main">
+                <section className="panel preview-workspace">
             <div className="section-heading preview-workspace__heading">
               <div>
                 <p className="section-label">Preview workspace</p>
@@ -642,10 +742,10 @@ function App() {
               </div>
             )}
           </section>
-        </div>
+              </div>
 
-        <aside className="dashboard-sidebar">
-          <section className="panel health-panel">
+              <aside className="dashboard-sidebar">
+                <section className="panel health-panel">
             <div className="health-panel__header">
               <div>
                 <p className="section-label">Meta health</p>
@@ -681,9 +781,9 @@ function App() {
                 </div>
               )}
             </div>
-          </section>
+                </section>
 
-          <section className="panel history-panel">
+                <section className="panel history-panel">
             <div className="section-heading history-panel__heading">
               <div>
                 <p className="section-label">Recent checks</p>
@@ -714,9 +814,28 @@ function App() {
                 ))}
               </ul>
             )}
-          </section>
-        </aside>
-      </main>
+                </section>
+              </aside>
+            </main>
+          ) : (
+            <section className="panel empty-workspace">
+              <p className="section-label">No Preview Yet</p>
+              <h2>Generate a preview from the fetch page first</h2>
+              <p className="section-note">
+                Once you inspect a URL, the full preview workspace, metadata audit,
+                health checks, and recent history will appear here.
+              </p>
+              <button
+                className="nav-button nav-button--primary"
+                onClick={() => navigateTo('home')}
+                type="button"
+              >
+                Go to fetch page
+              </button>
+            </section>
+          )}
+        </>
+      )}
     </div>
   )
 }
@@ -1083,6 +1202,18 @@ function loadTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
     ? 'dark'
     : 'light'
+}
+
+function loadScreen(): Screen {
+  if (typeof window === 'undefined') {
+    return 'home'
+  }
+
+  return readScreenFromHash(window.location.hash)
+}
+
+function readScreenFromHash(rawHash: string): Screen {
+  return rawHash === '#workspace' ? 'workspace' : 'home'
 }
 
 function upsertHistory(
