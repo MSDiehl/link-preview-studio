@@ -1,0 +1,16 @@
+{
+  "name": "link-preview-studio-workspace",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "link-preview-studio"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace link-preview-studio",
+    "dev": "npm run dev --workspace link-preview-studio",
+    "lint": "npm run lint --workspace link-preview-studio",
+    "preview": "npm run preview --workspace link-preview-studio"
+  }
+}

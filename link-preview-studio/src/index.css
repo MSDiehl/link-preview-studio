@@ -1,0 +1,150 @@
+:root {
+  --page-bg: #f3e7d9;
+  --page-bg-end: #e7d7c4;
+  --panel-bg: rgba(255, 250, 244, 0.8);
+  --panel-strong: rgba(255, 255, 255, 0.9);
+  --surface-subtle: rgba(255, 255, 255, 0.62);
+  --panel-border: rgba(56, 72, 81, 0.12);
+  --heading: #1e2a32;
+  --muted: #5a6872;
+  --accent: #0f766e;
+  --accent-strong: #135c57;
+  --focus-ring: rgba(15, 118, 110, 0.28);
+  --success-soft: rgba(34, 112, 75, 0.1);
+  --success-ink: #216646;
+  --danger-soft: rgba(180, 35, 24, 0.08);
+  --danger-ink: #9b261d;
+  --shadow-lg:
+    0 22px 48px rgba(36, 44, 50, 0.1),
+    0 8px 20px rgba(36, 44, 50, 0.05);
+  --shadow-sm:
+    0 14px 26px rgba(36, 44, 50, 0.08),
+    0 6px 16px rgba(36, 44, 50, 0.04);
+  --sans:
+    'Avenir Next', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --serif:
+    'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --mono:
+    'SFMono-Regular', 'Cascadia Mono', 'Segoe UI Mono', Consolas, monospace;
+
+  color: var(--heading);
+  background: var(--page-bg);
+  font: 16px/1.6 var(--sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme='dark'] {
+  --page-bg: #132126;
+  --page-bg-end: #0c161a;
+  --panel-bg: rgba(21, 31, 36, 0.76);
+  --panel-strong: rgba(31, 44, 50, 0.92);
+  --surface-subtle: rgba(38, 51, 56, 0.72);
+  --panel-border: rgba(156, 180, 188, 0.16);
+  --heading: #f4efe8;
+  --muted: #b5c2c7;
+  --accent: #6dcabf;
+  --accent-strong: #9be5db;
+  --focus-ring: rgba(109, 202, 191, 0.3);
+  --success-soft: rgba(63, 155, 101, 0.14);
+  --success-ink: #b6f0cc;
+  --danger-soft: rgba(190, 79, 67, 0.16);
+  --danger-ink: #ffc2ba;
+  --shadow-lg:
+    0 24px 54px rgba(0, 0, 0, 0.34),
+    0 8px 20px rgba(0, 0, 0, 0.22);
+  --shadow-sm:
+    0 16px 28px rgba(0, 0, 0, 0.28),
+    0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  color: var(--heading);
+  background:
+    radial-gradient(circle at top left, rgba(230, 117, 74, 0.18), transparent 32%),
+    radial-gradient(circle at top right, rgba(15, 118, 110, 0.18), transparent 30%),
+    linear-gradient(180deg, var(--page-bg) 0%, var(--page-bg-end) 100%);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(circle at center, black 40%, transparent 88%);
+  opacity: 0.25;
+}
+
+#root {
+  min-height: 100svh;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: var(--heading);
+  font-family: var(--serif);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+h1 {
+  font-size: clamp(3rem, 5vw, 5rem);
+}
+
+h2 {
+  font-size: clamp(1.45rem, 2vw, 1.95rem);
+}
+
+h3 {
+  font-size: 1.08rem;
+}
+
+p {
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  border: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+strong {
+  color: var(--heading);
+}
+
+::selection {
+  background: rgba(15, 118, 110, 0.2);
+}
