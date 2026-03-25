@@ -229,7 +229,13 @@ export function formatTimestamp(value: string): string {
 }
 
 function firstDefined(...values: Array<string | null | undefined>): string | undefined {
-  return values.find((value) => Boolean(value))
+  for (const value of values) {
+    if (value) {
+      return value
+    }
+  }
+
+  return undefined
 }
 
 function getSourceLabel(
